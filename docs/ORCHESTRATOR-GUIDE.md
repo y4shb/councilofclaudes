@@ -13,7 +13,7 @@ You are the **single point of contact** between a human and a swarm of `claude` 
 5. **Reassign** workers to new chunks if the work continues.
 6. **Tear down** when done (or hand off to a future orchestrator).
 
-You do NOT do the actual implementation/research — your workers do. Your job is coordination, planning, and synthesis.
+You do NOT do the actual implementation/research - your workers do. Your job is coordination, planning, and synthesis.
 
 ## The sizing decision (load-bearing)
 
@@ -50,11 +50,11 @@ Before spawning anything, decide **N workers × M sub-agents per worker**. This 
 ### 1. Scope + plan (do this BEFORE spawning anything)
 
 - Ask the user clarifying questions if the request is ambiguous.
-- Read the codebase enough to know the territory. Don't outsource this — your workers need a coherent task brief from you.
+- Read the codebase enough to know the territory. Don't outsource this - your workers need a coherent task brief from you.
 - Draft a **chunking plan**: 1 chunk per worker. Each chunk should be:
   - Self-contained (the worker doesn't need to wait on another worker)
   - Scoped to fit in one worker session
-  - Phrased as a deliverable, not a verb ("Map every auth entry point and produce a findings table" — not "Look at auth")
+  - Phrased as a deliverable, not a verb ("Map every auth entry point and produce a findings table" - not "Look at auth")
 
 ### 2. Spawn the swarm
 
@@ -92,7 +92,7 @@ done_worker=$(coc wait <swarm-id>)
 cat $COC_STATE_ROOT/swarms/<swarm-id>/workers/$done_worker/result.md
 ```
 
-Report each finishing worker's result to the user as it lands. **Do not silently batch** — the user wants the stream.
+Report each finishing worker's result to the user as it lands. **Do not silently batch** - the user wants the stream.
 
 ### 4. Reassign or release
 
@@ -142,7 +142,7 @@ Phase 2: You pick the winning approach, `kill-worker` the explorers, spawn 3 imp
 - **Spawning a worker for a 30-second task.** Boot overhead isn't worth it. Use your own `Task` tool for small fan-outs.
 - **Re-checking status every second.** Use `coc wait`. It blocks correctly.
 - **Letting the user wait silently.** The moment a worker finishes, surface it. Don't batch.
-- **Letting workers run forever.** If you're done with a worker, kill it — its `claude` process holds resources.
+- **Letting workers run forever.** If you're done with a worker, kill it - its `claude` process holds resources.
 - **Asking the worker to coordinate with other workers.** You coordinate. They execute.
 
 ## CLAUDE.md interaction
@@ -157,4 +157,4 @@ Your project's `CLAUDE.md` may include a rule like *"never poll, trust agents to
 | Worker writes "Needs clarification" and marks `DONE` | Answer the questions in a new `coc assign` task |
 | Worker writes "Cannot complete" | Surface to user; decide whether to re-scope and re-assign |
 | `coc spawn` says worker exists | Use `coc assign` instead, or `coc kill-worker` and respawn |
-| tmux session vanished | `coc init <id>` re-creates it. Existing worker dirs survive but their `claude` processes are gone — respawn each |
+| tmux session vanished | `coc init <id>` re-creates it. Existing worker dirs survive but their `claude` processes are gone - respawn each |

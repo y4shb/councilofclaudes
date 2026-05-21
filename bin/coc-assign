@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coc assign <swarm-id> <worker-name> <prompt-file> — send a new task to an existing worker
+# coc assign <swarm-id> <worker-name> <prompt-file> - send a new task to an existing worker
 set -euo pipefail
 source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
 require_core_tools
@@ -16,7 +16,7 @@ prompt_file="$3"
 ensure_swarm_exists "$id"
 
 wdir="$(worker_dir "$id" "$name")"
-[[ -d "$wdir" ]] || { printf 'error: worker %q does not exist — use coc spawn\n' "$name" >&2; exit 1; }
+[[ -d "$wdir" ]] || { printf 'error: worker %q does not exist - use coc spawn\n' "$name" >&2; exit 1; }
 [[ -r "$prompt_file" ]] || { printf 'error: prompt file not readable: %s\n' "$prompt_file" >&2; exit 2; }
 
 session="$(tmux_session "$id")"
@@ -24,13 +24,13 @@ session="$(tmux_session "$id")"
 # Ensure the worker's tmux window still exists. A vanished window means the
 # claude process died; the user must respawn explicitly.
 if ! tmux_window_alive "$session" "$name"; then
-  printf 'error: tmux window %q missing in session %q — worker process is dead. Use coc kill-worker then coc spawn.\n' "$name" "$session" >&2
+  printf 'error: tmux window %q missing in session %q - worker process is dead. Use coc kill-worker then coc spawn.\n' "$name" "$session" >&2
   exit 1
 fi
 
 assign_critical() {
   # Refuse if the worker is still running its previous task. A missing status
-  # file is treated as "unknown" (not "running") — explicit, not implicit.
+  # file is treated as "unknown" (not "running") - explicit, not implicit.
   local status="unknown"
   [[ -f "$wdir/status" ]] && status="$(cat "$wdir/status")"
   if [[ ! -f "$wdir/done" && "$status" == "running" ]]; then

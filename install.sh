@@ -23,6 +23,6 @@ for tool in tmux jq claude; do
   if command -v "$tool" >/dev/null 2>&1; then
     echo "  ✓ $tool found ($(command -v "$tool"))"
   else
-    echo "  ✗ $tool NOT FOUND — install it before using coc"
+    echo "  ✗ $tool NOT FOUND - install it before using coc"
   fi
 done

@@ -17,7 +17,7 @@ One orchestrator → up to 20 visible worker sessions → up to 50 sub-agents ea
 
 ## What this is
 
-You talk to **one** Claude Code session — the **orchestrator**.
+You talk to **one** Claude Code session - the **orchestrator**.
 
 It plans the work, decides how many parallel investigations make sense, then spins up a **swarm** of `claude` sessions in their own tmux windows. Each worker is fully interactive Claude Code with `--dangerously-skip-permissions`, and is free to spawn its own `Task`-tool sub-agents.
 
@@ -39,11 +39,11 @@ You watch the whole council live by `tmux attach`-ing and tabbing through window
 
 Claude's `Task` tool is great for in-context delegation, but it shares one context window and one event loop. The Council pattern gives you:
 
-- **Real parallelism** — N independent Claude processes, each with its own context.
-- **Visible execution** — every worker is a tmux window you can tab through and watch.
-- **Persistence** — kill the orchestrator, the swarm survives. Reattach later.
-- **Resumable workers** — assign new tasks to existing workers; they keep their session context.
-- **Hierarchical scale** — orchestrator (1) × workers (≤20) × sub-agents (≤50) = ~1000 concurrent agents.
+- **Real parallelism** - N independent Claude processes, each with its own context.
+- **Visible execution** - every worker is a tmux window you can tab through and watch.
+- **Persistence** - kill the orchestrator, the swarm survives. Reattach later.
+- **Resumable workers** - assign new tasks to existing workers; they keep their session context.
+- **Hierarchical scale** - orchestrator (1) × workers (≤20) × sub-agents (≤50) = ~1000 concurrent agents.
 
 ## Requirements
 
@@ -107,7 +107,7 @@ Full orchestrator workflow → see [`docs/ORCHESTRATOR-GUIDE.md`](docs/ORCHESTRA
 
 ## How it works (1-paragraph)
 
-A swarm = one detached tmux session (`coc-<id>`) + a state dir (`~/.council-of-claudes/swarms/<id>/`). Each worker = one tmux window running `claude --dangerously-skip-permissions --append-system-prompt <worker-prompt>` plus a per-worker subdir holding `prompt.txt`, `result.md`, `status`, and a `done` sentinel file. The orchestrator pastes tasks into worker windows via `tmux load-buffer` + `paste-buffer -p` (bracketed paste — preserves multi-line), then polls or `coc wait`s on the `done` sentinel. Workers stream output into `result.md` and `touch done` when finished. Killing the orchestrator leaves tmux + state intact; a new orchestrator just re-reads the state dir to resume.
+A swarm = one detached tmux session (`coc-<id>`) + a state dir (`~/.council-of-claudes/swarms/<id>/`). Each worker = one tmux window running `claude --dangerously-skip-permissions --append-system-prompt <worker-prompt>` plus a per-worker subdir holding `prompt.txt`, `result.md`, `status`, and a `done` sentinel file. The orchestrator pastes tasks into worker windows via `tmux load-buffer` + `paste-buffer -p` (bracketed paste - preserves multi-line), then polls or `coc wait`s on the `done` sentinel. Workers stream output into `result.md` and `touch done` when finished. Killing the orchestrator leaves tmux + state intact; a new orchestrator just re-reads the state dir to resume.
 
 Full architecture → [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -129,4 +129,4 @@ Experimental. The sentinel-file protocol is intentionally dumb so it doesn't dep
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT - see [LICENSE](LICENSE).

@@ -1,4 +1,4 @@
-# council-of-claudes — shared shell helpers
+# council-of-claudes - shared shell helpers
 # Sourced by every bin/coc-* script.
 
 # Restrict newly-created files/dirs to the current user. Prompts and results

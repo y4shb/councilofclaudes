@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# council-of-claudes — dispatcher
+# council-of-claudes - dispatcher
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
@@ -13,7 +13,7 @@ case "$cmd" in
     ;;
   help|--help|-h)
     cat <<'EOF'
-council-of-claudes — orchestrate a swarm of interactive Claude Code sessions
+council-of-claudes - orchestrate a swarm of interactive Claude Code sessions
 
 USAGE
   coc init        <swarm-id>

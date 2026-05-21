@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coc spawn <swarm-id> <worker-name> <prompt-file> — spawn a new worker window
+# coc spawn <swarm-id> <worker-name> <prompt-file> - spawn a new worker window
 set -euo pipefail
 source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
 require_core_tools
@@ -41,7 +41,7 @@ spawn_critical() {
   fi
   # mkdir (NO -p) is atomic; fails fast if another spawn already created it.
   if ! atomic_mkdir "$wdir"; then
-    printf 'error: worker %q already exists in swarm %q — use coc assign\n' "$name" "$id" >&2
+    printf 'error: worker %q already exists in swarm %q - use coc assign\n' "$name" "$id" >&2
     return 1
   fi
   chmod 700 "$wdir"
@@ -58,7 +58,7 @@ with_lock "$sdir/.spawn.lock" spawn_critical
 wrapped="$wdir/wrapped-prompt.txt"
 "$COC_REPO_ROOT/prompts/task-wrapper.sh" "$id" "$name" "$wdir/prompt.txt" > "$wrapped"
 
-# Per-worker launcher script — keeps the tmux invocation short and avoids
+# Per-worker launcher script - keeps the tmux invocation short and avoids
 # quoting hell. The launcher reads the system prompt at exec time.
 launcher="$wdir/launch.sh"
 cat > "$launcher" <<LAUNCH
@@ -85,13 +85,13 @@ log="$wdir/pane.log"
 chmod 600 "$log"
 tmux new-window -t "$session:" -n "$name" -d "$launcher"
 # pipe-pane *after* window creation. Early boot bytes (first ~1-2 lines) may
-# be missed; that's acceptable — readiness wait below polls the log size.
+# be missed; that's acceptable - readiness wait below polls the log size.
 tmux pipe-pane -t "$session:$name" -o "cat >> $(printf %q "$log")"
 
 # ── Readiness wait ───────────────────────────────────────────────────────────
 # Minimum boot delay, then poll pane.log until output stabilises (no growth
 # for one second) or COC_BOOT_MAX_WAIT seconds elapse. This is safer than a
-# blind sleep — slow boots no longer drop the prompt.
+# blind sleep - slow boots no longer drop the prompt.
 sleep "$COC_BOOT_DELAY"
 prev_size=-1
 stable_ticks=0

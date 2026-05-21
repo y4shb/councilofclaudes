@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coc list — print one swarm id per line for all known swarms (state dir present)
+# coc list - print one swarm id per line for all known swarms (state dir present)
 set -euo pipefail
 source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
 

@@ -42,7 +42,7 @@ $COC_STATE_ROOT/                       # default: ~/.council-of-claudes
                 ├── wrapped-prompt.txt # task + sentinel-protocol preamble
                 ├── result.md          # worker's streaming output + final answer
                 ├── status             # "running" | "done" | "killed"
-                ├── done               # sentinel file — touched when complete
+                ├── done               # sentinel file - touched when complete
                 ├── .acknowledged      # set by `coc wait` to dedupe
                 ├── created            # ISO-8601 timestamp of first spawn
                 ├── last-assigned      # ISO-8601 timestamp of latest assign
@@ -55,7 +55,7 @@ A **swarm** is fully described by `tmux session coc-<id>` + `$COC_STATE_ROOT/swa
 ## tmux topology
 
 - One detached tmux session per swarm, named `coc-<id>`.
-- Window 0: `_overview` — banner + bash. Used as the landing pane when you `tmux attach`.
+- Window 0: `_overview` - banner + bash. Used as the landing pane when you `tmux attach`.
 - Window 1..N: one per worker, named after the worker. Each runs `claude` interactively under `launch.sh`.
 - `pipe-pane -o` mirrors each worker pane to `pane.log` for offline inspection.
 
@@ -63,11 +63,11 @@ You tab between workers with `Ctrl-B n` / `Ctrl-B p` or jump by name with `Ctrl-
 
 ## Sentinel protocol (why it exists)
 
-Polling `claude`'s TUI output is fragile — the UI changes, ANSI codes vary, prompt detection is heuristic. Instead, the orchestrator and worker agree on **three filesystem paths**:
+Polling `claude`'s TUI output is fragile - the UI changes, ANSI codes vary, prompt detection is heuristic. Instead, the orchestrator and worker agree on **three filesystem paths**:
 
-- `result.md` — append-only stream of findings, plus the final answer.
-- `status` — single short word: `running` / `done` / `killed`.
-- `done` — zero-byte sentinel; presence = task complete.
+- `result.md` - append-only stream of findings, plus the final answer.
+- `status` - single short word: `running` / `done` / `killed`.
+- `done` - zero-byte sentinel; presence = task complete.
 
 The worker writes its answer to `result.md` first, THEN touches `done`. The orchestrator only reads `result.md` after seeing `done`. This eliminates parsing entirely.
 
@@ -99,7 +99,7 @@ The worker's `claude` was launched with `--append-system-prompt "$(cat worker-sy
 
 - Polling cost: `coc wait` sleeps 1s between filesystem scans. Each scan is a single `find` over `workers/*/done`, O(N) where N ≤ 20. Negligible.
 - tmux pipe-pane writes to `pane.log`; this can grow. Rotate or truncate if a swarm runs for days.
-- Each worker is a separate `claude` process — memory is dominated by however many sub-agents it spawns.
+- Each worker is a separate `claude` process - memory is dominated by however many sub-agents it spawns.
 
 ## Concurrency / caps
 

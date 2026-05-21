@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coc destroy <swarm-id> — kill tmux session and remove state dir.
+# coc destroy <swarm-id> - kill tmux session and remove state dir.
 # Pass --yes (or set COC_YES=1) to skip the confirmation prompt.
 set -euo pipefail
 source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
@@ -37,7 +37,7 @@ if [[ -n "$canon_sdir" ]]; then
     exit 1
   fi
   if [[ ! -f "$canon_sdir/swarm.json" ]]; then
-    printf 'refusing: %q has no swarm.json — not a council-of-claudes swarm\n' "$canon_sdir" >&2
+    printf 'refusing: %q has no swarm.json - not a council-of-claudes swarm\n' "$canon_sdir" >&2
     exit 1
   fi
 fi

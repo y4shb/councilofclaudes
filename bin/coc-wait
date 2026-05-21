@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coc wait <swarm-id> [worker-name] — block until a worker completes
+# coc wait <swarm-id> [worker-name] - block until a worker completes
 #
 # Without <worker-name>: returns the name of the first worker whose `done`
 # sentinel exists AND has not yet been acknowledged (this call acks it via
@@ -10,7 +10,7 @@
 # a stale completion from a previous task.
 #
 # Liveness: if the worker's tmux window is gone AND there's no `done`, the
-# worker is dead — exit with code 3 (caller should treat as failure).
+# worker is dead - exit with code 3 (caller should treat as failure).
 #
 # Exit codes:
 #   0  worker completed (name printed on stdout)
@@ -68,7 +68,7 @@ while :; do
     fi
     # Liveness: if window is gone AND no done, the worker is dead.
     if [[ ! -f "$local_wdir/done" ]] && ! tmux_window_alive "$session" "$target"; then
-      printf 'error: worker %q tmux window is gone with no done file — worker dead\n' "$target" >&2
+      printf 'error: worker %q tmux window is gone with no done file - worker dead\n' "$target" >&2
       exit 3
     fi
   else
