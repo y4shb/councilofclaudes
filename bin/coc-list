@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# coc list — print one swarm id per line for all known swarms (state dir present)
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+
+if [[ ! -d "$COC_STATE_ROOT/swarms" ]]; then
+  exit 0
+fi
+
+find "$COC_STATE_ROOT/swarms" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort

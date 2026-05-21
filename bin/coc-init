@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# coc init <swarm-id> — create a new swarm (detached tmux session + state dir)
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+require_core_tools
+
+raw="${1:-}"
+if [[ -z "$raw" ]]; then
+  echo "usage: coc init <swarm-id>" >&2
+  exit 2
+fi
+
+id="$(slug "$raw")"
+if [[ -z "$id" ]]; then
+  echo "error: swarm id slugifies to empty string" >&2
+  exit 2
+fi
+
+session="$(tmux_session "$id")"
+sdir="$(swarm_dir "$id")"
+
+mkdir -p "$sdir/workers"
+chmod 700 "$sdir" "$sdir/workers"
+
+if tmux has-session -t "$session" 2>/dev/null; then
+  echo "swarm '$id' already exists (tmux session: $session)"
+  echo "$id"
+  exit 0
+fi
+
+# Detached session with an info window. The bash will idle, available for `tmux attach`.
+banner="echo '╔════════════════════════════════════════════════════════════╗'; \
+echo '║  council-of-claudes — swarm: $id'; \
+echo '║  state: $sdir'; \
+echo '║  workers will appear as new windows. Ctrl-B n/p to tab.'; \
+echo '╚════════════════════════════════════════════════════════════╝'; \
+exec bash --norc"
+
+tmux new-session -d -s "$session" -n "_overview" "$banner"
+
+# Persist swarm metadata
+jq -n \
+  --arg id "$id" \
+  --arg session "$session" \
+  --arg dir "$sdir" \
+  --arg created "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  '{id: $id, session: $session, state_dir: $dir, created: $created, version: "0.1.0"}' \
+  > "$sdir/swarm.json"
+
+echo "$id"

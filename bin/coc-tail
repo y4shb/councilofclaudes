@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# coc tail <swarm-id> <worker-name> — tail -f the worker's result.md
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+
+if [[ $# -lt 2 ]]; then
+  echo "usage: coc tail <swarm-id> <worker-name>" >&2
+  exit 2
+fi
+
+id="$(slug "$1")"
+name="$(slug "$2")"
+wdir="$(worker_dir "$id" "$name")"
+
+if [[ ! -d "$wdir" ]]; then
+  echo "error: no such worker $id/$name" >&2
+  exit 1
+fi
+
+if [[ ! -f "$wdir/result.md" ]]; then
+  # Create empty so tail -f doesn't fail
+  : > "$wdir/result.md"
+fi
+
+exec tail -n +1 -F "$wdir/result.md"

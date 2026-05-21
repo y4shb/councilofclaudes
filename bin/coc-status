@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# coc status [swarm-id] — JSON status of one or all swarms
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+require_core_tools
+
+# Read a file's content, strip trailing newline; emit `null` if missing.
+read_or_null() {
+  local f="$1"
+  if [[ -f "$f" ]]; then
+    jq -Rs '. | rtrimstr("\n")' < "$f"
+  else
+    printf 'null'
+  fi
+}
+
+emit_worker() {
+  local wdir="$1"
+  local session="$2"
+  local wname
+  wname="$(basename "$wdir")"
+
+  local status="unknown"
+  [[ -f "$wdir/status" ]] && status="$(<"$wdir/status")"
+
+  local done_flag="false"
+  [[ -f "$wdir/done" ]] && done_flag="true"
+
+  local ack="false"
+  [[ -e "$wdir/.acknowledged" ]] && ack="true"
+
+  local result_bytes=0
+  [[ -f "$wdir/result.md" ]] && result_bytes="$(wc -c < "$wdir/result.md" | tr -d ' ')"
+
+  local alive="false"
+  tmux_window_alive "$session" "$wname" && alive="true"
+
+  # Derived liveness state: alive but no done = working; dead with no done = crashed.
+  local derived="$status"
+  if [[ "$alive" == "false" && "$done_flag" == "false" && "$status" == "running" ]]; then
+    derived="dead"
+  fi
+
+  local created_json assigned_json
+  created_json="$(read_or_null "$wdir/created")"
+  assigned_json="$(read_or_null "$wdir/last-assigned")"
+
+  jq -n \
+    --arg name "$wname" \
+    --arg status "$derived" \
+    --arg raw_status "$status" \
+    --argjson done "$done_flag" \
+    --argjson ack "$ack" \
+    --argjson alive "$alive" \
+    --argjson bytes "$result_bytes" \
+    --argjson created "$created_json" \
+    --argjson assigned "$assigned_json" \
+    '{
+      name: $name,
+      status: $status,
+      raw_status: $raw_status,
+      done: $done,
+      acknowledged: $ack,
+      tmux_alive: $alive,
+      result_bytes: $bytes,
+      created: $created,
+      last_assigned: $assigned
+    }'
+}
+
+emit_swarm() {
+  local sid="$1"
+  local sdir session
+  sdir="$(swarm_dir "$sid")"
+  session="$(tmux_session "$sid")"
+
+  local alive="false"
+  tmux has-session -t "$session" 2>/dev/null && alive="true"
+
+  local workers_json='[]'
+  if [[ -d "$sdir/workers" ]]; then
+    local entries=()
+    while IFS= read -r -d '' w; do
+      entries+=("$(emit_worker "$w" "$session")")
+    done < <(find "$sdir/workers" -mindepth 1 -maxdepth 1 -type d -print0 | sort -z)
+    if (( ${#entries[@]} > 0 )); then
+      workers_json="$(printf '%s\n' "${entries[@]}" | jq -s '.')"
+    fi
+  fi
+
+  jq -n \
+    --arg id "$sid" \
+    --argjson alive "$alive" \
+    --arg dir "$sdir" \
+    --arg session "$session" \
+    --argjson workers "$workers_json" \
+    '{id: $id, tmux_alive: $alive, session: $session, state_dir: $dir, workers: $workers}'
+}
+
+target="${1:-}"
+
+if [[ -n "$target" ]]; then
+  id="$(slug "$target")"
+  if [[ ! -d "$(swarm_dir "$id")" ]]; then
+    printf 'error: no state dir for swarm %q\n' "$id" >&2
+    exit 1
+  fi
+  emit_swarm "$id"
+else
+  if [[ ! -d "$COC_STATE_ROOT/swarms" ]]; then
+    printf '[]\n'
+    exit 0
+  fi
+  swarms=()
+  while IFS= read -r -d '' s; do
+    swarms+=("$(emit_swarm "$(basename "$s")")")
+  done < <(find "$COC_STATE_ROOT/swarms" -mindepth 1 -maxdepth 1 -type d -print0 | sort -z)
+  if (( ${#swarms[@]} == 0 )); then
+    printf '[]\n'
+  else
+    printf '%s\n' "${swarms[@]}" | jq -s '.'
+  fi
+fi

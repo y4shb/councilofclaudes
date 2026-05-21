@@ -1,0 +1,13 @@
+# State / runtime
+.council-of-claudes/
+*.log
+*.tmp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp

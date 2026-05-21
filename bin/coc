@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# council-of-claudes — dispatcher
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+  init|spawn|assign|status|list|attach|tail|wait|kill-worker|destroy)
+    exec "$SCRIPT_DIR/coc-$cmd" "$@"
+    ;;
+  help|--help|-h)
+    cat <<'EOF'
+council-of-claudes — orchestrate a swarm of interactive Claude Code sessions
+
+USAGE
+  coc init        <swarm-id>
+  coc spawn       <swarm-id> <worker-name> <prompt-file>
+  coc assign      <swarm-id> <worker-name> <prompt-file>
+  coc wait        <swarm-id> [worker-name]
+  coc status      [swarm-id]
+  coc list
+  coc tail        <swarm-id> <worker-name>
+  coc attach      <swarm-id>
+  coc kill-worker <swarm-id> <worker-name>
+  coc destroy     <swarm-id>
+
+ENV
+  COC_STATE_ROOT            default ~/.council-of-claudes
+  COC_MODEL                 default claude-opus-4-7[1m]
+  COC_MAX_WORKERS_PER_SWARM default 20
+  COC_BOOT_DELAY            default 3 (seconds)
+  COC_WAIT_TIMEOUT          default 1800 (seconds)
+
+See README.md and docs/ for full details.
+EOF
+    ;;
+  --version|-V)
+    echo "council-of-claudes 0.1.0"
+    ;;
+  *)
+    echo "unknown command: $cmd" >&2
+    echo "run 'coc help' for usage" >&2
+    exit 1
+    ;;
+esac

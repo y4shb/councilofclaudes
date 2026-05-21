@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# coc attach <swarm-id> — attach to the swarm's tmux session
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+require_cmd tmux
+
+id="$(slug "${1:?usage: coc attach <swarm-id>}")"
+session="$(tmux_session "$id")"
+
+if ! tmux has-session -t "$session" 2>/dev/null; then
+  echo "error: no tmux session '$session'" >&2
+  exit 1
+fi
+
+exec tmux attach-session -t "$session"

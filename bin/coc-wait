@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# coc wait <swarm-id> [worker-name] — block until a worker completes
+#
+# Without <worker-name>: returns the name of the first worker whose `done`
+# sentinel exists AND has not yet been acknowledged (this call acks it via
+# an atomic mkdir so concurrent waiters can't double-claim).
+#
+# With <worker-name>: same logic, scoped to that one worker. Acks it too,
+# so an orchestrator restart followed by `coc wait <id> <name>` won't return
+# a stale completion from a previous task.
+#
+# Liveness: if the worker's tmux window is gone AND there's no `done`, the
+# worker is dead — exit with code 3 (caller should treat as failure).
+#
+# Exit codes:
+#   0  worker completed (name printed on stdout)
+#   1  usage / missing swarm / missing worker
+#   2  timeout (`TIMEOUT` written to stderr)
+#   3  worker is dead (no done, no tmux window)
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+require_core_tools
+
+if [[ $# -lt 1 ]]; then
+  printf 'usage: coc wait <swarm-id> [worker-name]\n' >&2
+  exit 1
+fi
+
+id="$(slug "$1")"
+target="${2:-}"
+[[ -n "$target" ]] && target="$(slug "$target")"
+
+sdir="$(swarm_dir "$id")"
+session="$(tmux_session "$id")"
+
+if [[ ! -d "$sdir/workers" ]]; then
+  printf 'error: swarm %q has no workers dir\n' "$id" >&2
+  exit 1
+fi
+
+# Fail fast if a named target doesn't exist.
+if [[ -n "$target" && ! -d "$sdir/workers/$target" ]]; then
+  printf 'error: worker %q does not exist in swarm %q\n' "$target" "$id" >&2
+  exit 1
+fi
+
+# Atomic ack via mkdir (creating a directory is O_EXCL-equivalent).
+# Returns 0 only for the caller that won the race.
+try_ack() {
+  local wdir="$1"
+  mkdir -- "$wdir/.acknowledged" 2>/dev/null
+}
+
+is_acked() {
+  [[ -e "$1/.acknowledged" ]]
+}
+
+start=$(date +%s)
+
+while :; do
+  if [[ -n "$target" ]]; then
+    local_wdir="$sdir/workers/$target"
+    if [[ -f "$local_wdir/done" ]] && ! is_acked "$local_wdir"; then
+      if try_ack "$local_wdir"; then
+        printf '%s\n' "$target"
+        exit 0
+      fi
+    fi
+    # Liveness: if window is gone AND no done, the worker is dead.
+    if [[ ! -f "$local_wdir/done" ]] && ! tmux_window_alive "$session" "$target"; then
+      printf 'error: worker %q tmux window is gone with no done file — worker dead\n' "$target" >&2
+      exit 3
+    fi
+  else
+    # Scan all workers for done-and-unacked.
+    found=""
+    for done_file in "$sdir"/workers/*/done; do
+      [[ -f "$done_file" ]] || continue
+      wdir="$(dirname "$done_file")"
+      if ! is_acked "$wdir"; then
+        if try_ack "$wdir"; then
+          found="$(basename "$wdir")"
+          break
+        fi
+      fi
+    done
+    if [[ -n "$found" ]]; then
+      printf '%s\n' "$found"
+      exit 0
+    fi
+  fi
+
+  now=$(date +%s)
+  if (( now - start >= COC_WAIT_TIMEOUT )); then
+    printf 'TIMEOUT\n' >&2
+    exit 2
+  fi
+  sleep 1
+done
